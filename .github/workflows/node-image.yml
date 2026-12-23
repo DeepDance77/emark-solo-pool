@@ -48,6 +48,10 @@ jobs:
           test "$(docker inspect -f '{{.State.Running}}' demfull)" = "true"
           docker exec demfull /usr/local/bin/healthcheck.sh
           docker exec demfull eMarkd -datadir=/data -conf=/data/eMark.conf -rpcport=4444 getinfo | head -12
+          # Zugriff aus einem ANDEREN Container (Docker-Netz), wie der Pool: prueft -rpcallowip (die Node kennt kein CIDR) und die Anmeldung
+          IP="$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' demfull)"
+          PW="$(docker exec demfull sed -n 's/^RPC_PASSWORD=//p' /secrets/node-rpc.env)"
+          docker run --rm --entrypoint eMarkd emark-node:ci -rpcconnect="$IP" -rpcport=4444 -rpcuser=dempool -rpcpassword="$PW" getblockcount
           docker rm -f demfull
       - name: Mainnet offline (Genesis, Adress-Pruefung gegen den Pool)
         run: |

@@ -1,5 +1,5 @@
 # eMark (DEM, MIT), aus dem Quellcode gebaut. Wir kennen keine verifizierbaren fertigen Binaries fuer arm64.
-# Quelle und fester Commit stehen in emark-node/versions.env (Pflicht-Build-Argumente DEM_REPO und DEM_COMMIT). Falscher Commit = Abbruch.
+# Quelle und fester Commit stehen in emark-node/versions.env (Pflicht-Build-Argumente DEM_REPO, DEM_TAG und DEM_COMMIT; der Tag wird geladen, der Commit ist die Pruefung). Falscher Commit = Abbruch.
 # Der Quellcode ist alt (Peercoin/NovaCoin-Familie, OpenSSL 1.0, Berkeley DB 5.3, Boost 1.65). Deshalb Ubuntu 18.04 (bionic) mit
 # libssl1.0-dev; mit OpenSSL 1.1 kompiliert der alte Code nicht.
 # Der Bau dauert lange. GitHub Actions baut jede Architektur auf einem NATIVEN Runner (kein Emulator).
@@ -7,17 +7,17 @@
 
 FROM ubuntu:18.04 AS build
 ARG DEM_REPO
+ARG DEM_TAG
 ARG DEM_COMMIT
 ENV DEBIAN_FRONTEND=noninteractive
 RUN set -eux; \
-    test -n "${DEM_REPO}" && test -n "${DEM_COMMIT}"; \
+    test -n "${DEM_REPO}" && test -n "${DEM_TAG}" && test -n "${DEM_COMMIT}"; \
     apt-get update; \
     apt-get install -y --no-install-recommends ca-certificates git build-essential libssl1.0-dev libdb5.3++-dev libdb5.3-dev \
       libboost-system-dev libboost-filesystem-dev libboost-program-options-dev libboost-thread-dev libboost-chrono-dev zlib1g-dev; \
     rm -rf /var/lib/apt/lists/*
 RUN set -eux; \
-    mkdir /src; cd /src; git init -q; git remote add origin "${DEM_REPO}"; \
-    git fetch -q --depth 1 origin "${DEM_COMMIT}"; git checkout -q FETCH_HEAD; \
+    git clone --depth 1 --branch "${DEM_TAG}" "${DEM_REPO}" /src; cd /src; \
     test "$(git rev-parse HEAD)" = "${DEM_COMMIT}"
 # Kein Eingriff in den Quellcode. Nur der Daemon (der auch als RPC-Client dient; es gibt keine eigene CLI). Mit Wallet, weil
 # getblocktemplate den Mining-Schluessel der Wallet verlangt (die Wallet bleibt leer und ungenutzt).

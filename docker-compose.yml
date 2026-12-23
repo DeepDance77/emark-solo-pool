@@ -13,6 +13,7 @@ services:
       context: ./emark-node
       args:
         DEM_REPO: ${DEM_REPO:-}
+        DEM_TAG: ${DEM_TAG:-}
         DEM_COMMIT: ${DEM_COMMIT:-}
     image: ${NODE_IMAGE:-emark-solo-pool-node:local}
     restart: unless-stopped

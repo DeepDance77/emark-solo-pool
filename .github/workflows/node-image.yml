@@ -32,6 +32,7 @@ jobs:
           tags: emark-node:ci
           build-args: |
             DEM_REPO=${{ env.DEM_REPO }}
+            DEM_TAG=${{ env.DEM_TAG }}
             DEM_COMMIT=${{ env.DEM_COMMIT }}
           cache-from: type=gha,scope=node-${{ matrix.arch }}
           cache-to: type=gha,scope=node-${{ matrix.arch }},mode=max

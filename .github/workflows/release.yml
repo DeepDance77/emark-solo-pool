@@ -74,6 +74,7 @@ jobs:
           push: true
           build-args: |
             DEM_REPO=${{ env.DEM_REPO }}
+            DEM_TAG=${{ env.DEM_TAG }}
             DEM_COMMIT=${{ env.DEM_COMMIT }}
           tags: ghcr.io/${{ env.OWNER }}/emark-solo-pool-node:${{ github.ref_name }}-${{ matrix.arch }}
           cache-from: type=gha,scope=node-${{ matrix.arch }}

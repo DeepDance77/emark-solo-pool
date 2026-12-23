@@ -30,7 +30,7 @@ FROM ubuntu:18.04
 ENV DEBIAN_FRONTEND=noninteractive
 RUN set -eux; \
     apt-get update; \
-    apt-get install -y --no-install-recommends ca-certificates tini openssl libssl1.0.0 libdb5.3++ libboost-system1.65.1 \
+    apt-get install -y --no-install-recommends ca-certificates dumb-init openssl libssl1.0.0 libdb5.3++ libboost-system1.65.1 \
       libboost-filesystem1.65.1 libboost-program-options1.65.1 libboost-thread1.65.1 libboost-chrono1.65.1 zlib1g; \
     rm -rf /var/lib/apt/lists/*
 COPY --from=build /usr/local/bin/eMarkd /usr/local/bin/eMarkd
@@ -48,4 +48,4 @@ VOLUME ["/data", "/secrets"]
 # P2P 4555 (Mainnet). RPC 4444 wird NIE veroeffentlicht.
 EXPOSE 4555
 HEALTHCHECK --interval=60s --timeout=20s --start-period=600s --retries=5 CMD ["/usr/local/bin/healthcheck.sh"]
-ENTRYPOINT ["/usr/bin/tini", "--", "/usr/local/bin/entrypoint.sh"]
+ENTRYPOINT ["/usr/bin/dumb-init", "--", "/usr/local/bin/entrypoint.sh"]

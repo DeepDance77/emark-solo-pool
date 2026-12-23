@@ -5,7 +5,7 @@ Stand: Der Container wurde **noch nie gebaut** (CI-Lauf „Node-Image“ steht a
 | Datei | Zweck |
 |---|---|
 | `emark-node/Dockerfile` | Baut `eMarkd` per `make -f makefile.unix` aus dem Quellcode (Ubuntu 18.04, OpenSSL 1.0, Berkeley DB 5.3, Boost 1.65), **mit** Wallet, ohne UPnP. Kein Eingriff in den Quellcode. Holt genau den Commit aus `versions.env` und bricht ab, wenn er nicht stimmt |
-| `emark-node/versions.env` | Repository, Tag `v2.1.1.0`, fester Commit `36acc2e1…f5`, Genesis-Hashes (Main und Test) |
+| `emark-node/versions.env` | Repository, Tag `v2.1.1.0`, fester Commit `40b9f0ad…df`, Genesis-Hashes (Main und Test) |
 | `emark-node/entrypoint.sh` | Erzeugt RPC-Zugangsdaten, schreibt `eMark.conf` (`rpcuser`/`rpcpassword`, `staking=0`), startet `eMarkd` |
 | `emark-node/healthcheck.sh` | Gesund, wenn der RPC antwortet; Warmup gilt als gesund |
 
@@ -30,3 +30,6 @@ Die Node hat DNS-Seeds und eingebaute Adressen (laut `chainparams.cpp`). Ob sie 
 
 ## Einstellungen
 `DEM_NETWORK` (main/test), `DBCACHE_MB` (Standard 100), `MAX_CONNECTIONS`, `RPC_ALLOW_IP`, `ADDNODES`, `PEER_KICK`. Die Dashboard-Einstellung „Prune“ hat bei dieser Node keine Wirkung.
+
+## Hinweis zur Quelle
+Der Tag `v2.1.1.0` ist ein annotierter Tag; geprüft wird der Commit, auf den er zeigt (`40b9f0ad…`). Der Quellcode für diese Doku wurde am Stand `master` (86ce527) gelesen. Gegenüber dem Tag unterscheiden sich laut `git diff` nur Qt-Oberfläche, Versionsnummer und der Alert-Schlüssel (`chainparams.h`); `main.cpp`, `rpc*.cpp`, `pow`-Code und `chainparams.cpp` sind identisch.

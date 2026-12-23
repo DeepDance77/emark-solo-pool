@@ -1,0 +1,63 @@
+name: Node-Image
+# Baut die eMark-Node aus dem Quellcode (fester Commit aus emark-node/versions.env) NATIV je Architektur, ohne Veroeffentlichung.
+# amd64 laeuft auf ubuntu-latest, arm64 auf dem nativen ARM-Runner (ubuntu-24.04-arm). Emulation waere fuer diesen Bau viel zu langsam.
+# Rauchtest: Daemon starten, danach Mainnet offline: Genesis-Hash, Adress-Praefixe gegen den Pool.
+on:
+  workflow_dispatch:
+  push:
+    paths: ["emark-node/**", ".github/workflows/node-image.yml"]
+permissions:
+  contents: read
+jobs:
+  node:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: amd64, runner: ubuntu-latest }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - name: Quelle laden
+        run: grep -v '^#' emark-node/versions.env >> "$GITHUB_ENV"
+      - uses: docker/setup-buildx-action@v3
+      - name: Node-Image bauen (${{ matrix.arch }})
+        uses: docker/build-push-action@v6
+        with:
+          context: emark-node
+          platforms: linux/${{ matrix.arch }}
+          load: true
+          tags: emark-node:ci
+          build-args: |
+            DEM_REPO=${{ env.DEM_REPO }}
+            DEM_COMMIT=${{ env.DEM_COMMIT }}
+          cache-from: type=gha,scope=node-${{ matrix.arch }}
+          cache-to: type=gha,scope=node-${{ matrix.arch }},mode=max
+      - name: Rauchtest
+        run: |
+          docker run --rm --entrypoint sh emark-node:ci -c 'uname -m; ldd /usr/local/bin/eMarkd | grep -ci "not found" || true'
+      - name: Start mit dem echten Entrypoint (wie im Betrieb, Mainnet, listen=1)
+        run: |
+          docker run -d --name demfull -e DEM_NETWORK=main -e PEER_KICK=0 emark-node:ci
+          sleep 40
+          docker ps --filter name=demfull --format '{{.Names}} {{.Status}}'
+          docker logs demfull 2>&1 | tail -40
+          test "$(docker inspect -f '{{.State.Running}}' demfull)" = "true"
+          docker exec demfull /usr/local/bin/healthcheck.sh
+          docker exec demfull eMarkd -datadir=/data -conf=/data/eMark.conf -rpcport=4444 getinfo | head -12
+          docker rm -f demfull
+      - name: Mainnet offline (Genesis, Adress-Pruefung gegen den Pool)
+        run: |
+          docker run -d --name demmain --network host --entrypoint sh emark-node:ci -c \
+            'mkdir -p /tmp/m && exec eMarkd -datadir=/tmp/m -rpcuser=u -rpcpassword=ppppppppppppppppppppppp -rpcport=19021 -port=19022 -connect=0 -listen=0 -dnsseed=0 -printtoconsole'
+          for i in $(seq 1 60); do docker exec demmain eMarkd -datadir=/tmp/m -rpcuser=u -rpcpassword=ppppppppppppppppppppppp -rpcport=19021 getblockcount >/dev/null 2>&1 && break; sleep 2; done
+          docker ps -a --filter name=demmain --format '{{.Names}} {{.Status}}'
+          docker logs demmain 2>&1 | tail -30 || true
+          test "$(docker exec demmain eMarkd -datadir=/tmp/m -rpcuser=u -rpcpassword=ppppppppppppppppppppppp -rpcport=19021 getblockhash 0)" = "${{ env.DEM_GENESIS_MAIN }}"
+          echo "Genesis-Hash stimmt mit dem Quellcode ueberein"
+          if [ "${{ matrix.arch }}" = "amd64" ]; then
+            python3 scripts/node_address_check.py --rpc-url http://127.0.0.1:19021/ --rpc-user u --rpc-password ppppppppppppppppppppppp
+          fi
+          docker rm -f demmain

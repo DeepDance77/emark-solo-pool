@@ -1,0 +1,24 @@
+name: Docker
+# Baut nur das Pool-Image (Python, schnell, mit Emulation fuer arm64) ohne Veroeffentlichung.
+# Das Node-Image (Quellcode-Bau, lang) steht in node-image.yml und laeuft nur bei Aenderungen an emark-node/ oder von Hand.
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - name: Pool-Image (amd64 + arm64), ohne Veroeffentlichung
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

@@ -1,0 +1,60 @@
+name: Testnet gegen echte Node
+# Baut die ECHTE eMark-Node (fester Commit aus emark-node/versions.env, amd64), startet zwei verbundene Testnet-Nodes und laesst den Pool
+# mit dem Testminer Bloecke finden, die die Node annehmen muss. Prueft ausserdem Adress-Praefixe und Genesis (Mainnet offline).
+# Der Regtest der eMark-Node ist unbrauchbar (fest eingebaute Mainnet-Pruefpunkte), deshalb Testnet.
+# Aendert nichts, veroeffentlicht nichts. Der erste Lauf kompiliert die Node (lang), spaetere Laeufe nutzen den Build-Cache.
+on:
+  workflow_dispatch:
+  workflow_call:
+  push:
+    paths: ["stratum/**", "common/**", "backend/**", "scripts/testnet_e2e.py", "scripts/node_address_check.py", "emark-node/**", ".github/workflows/testnet-e2e.yml"]
+permissions:
+  contents: read
+jobs:
+  testnet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Quelle laden
+        run: grep -v '^#' emark-node/versions.env >> "$GITHUB_ENV"
+      - uses: docker/setup-buildx-action@v3
+      - name: Node-Image bauen (amd64)
+        uses: docker/build-push-action@v6
+        with:
+          context: emark-node
+          platforms: linux/amd64
+          load: true
+          tags: emark-node:ci
+          build-args: |
+            DEM_REPO=${{ env.DEM_REPO }}
+            DEM_COMMIT=${{ env.DEM_COMMIT }}
+          cache-from: type=gha,scope=node-amd64
+          cache-to: type=gha,scope=node-amd64,mode=max
+      - name: Adress-Pruefung des Pools gegen die echte Node (Mainnet offline)
+        run: |
+          docker run -d --name demmain --network host --entrypoint sh emark-node:ci -c \
+            'mkdir -p /tmp/m && exec eMarkd -datadir=/tmp/m -rpcuser=u -rpcpassword=ppppppppppppppppppppppp -rpcport=19021 -port=19022 -connect=0 -listen=0 -dnsseed=0 -printtoconsole'
+          for i in $(seq 1 60); do docker exec demmain eMarkd -datadir=/tmp/m -rpcuser=u -rpcpassword=ppppppppppppppppppppppp -rpcport=19021 getblockcount >/dev/null 2>&1 && break; sleep 2; done
+          docker ps -a --filter name=demmain --format '{{.Names}} {{.Status}}'
+          docker logs demmain 2>&1 | tail -30 || true
+          python scripts/node_address_check.py --rpc-url http://127.0.0.1:19021/ --rpc-user u --rpc-password ppppppppppppppppppppppp
+          docker rm -f demmain
+      - name: Zwei verbundene Testnet-Nodes starten
+        run: |
+          docker run -d --name n1 --network host --entrypoint sh emark-node:ci -c \
+            'mkdir -p /tmp/d1 && exec eMarkd -testnet -printtoconsole -datadir=/tmp/d1 -rpcuser=u -rpcpassword=ppppppppppppppppppppppp -rpcport=19001 -port=19002 -dnsseed=0 -staking=0'
+          docker run -d --name n2 --network host --entrypoint sh emark-node:ci -c \
+            'mkdir -p /tmp/d2 && exec eMarkd -testnet -printtoconsole -datadir=/tmp/d2 -rpcuser=u -rpcpassword=ppppppppppppppppppppppp -rpcport=19005 -port=19004 -listen=0 -dnsseed=0 -staking=0 -connect=127.0.0.1:19002'
+          for i in $(seq 1 60); do docker exec n1 eMarkd -testnet -datadir=/tmp/d1 -rpcuser=u -rpcpassword=ppppppppppppppppppppppp -rpcport=19001 getconnectioncount 2>/dev/null | grep -q '^[1-9]' && break; sleep 2; done
+          docker exec n1 eMarkd -testnet -datadir=/tmp/d1 -rpcuser=u -rpcpassword=ppppppppppppppppppppppp -rpcport=19001 getinfo
+      - name: Pool-Tests (Python)
+        run: PYTHONPATH=common:backend:tests:stratum python -m unittest discover -s tests -q
+      - name: Blockfindung gegen die echte Node
+        run: PYTHONPATH=common:backend:tests:stratum python scripts/testnet_e2e.py --rpc-url http://127.0.0.1:19001/ --rpc-user u --rpc-password ppppppppppppppppppppppp --blocks 3
+      - name: Node-Protokoll bei Fehler
+        if: failure()
+        run: docker logs n1 2>&1 | tail -80; docker logs n2 2>&1 | tail -40

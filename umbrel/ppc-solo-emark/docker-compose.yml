@@ -1,0 +1,65 @@
+version: "3.7"
+
+services:
+  app_proxy:
+    environment:
+      # Format: <app-id>_<docker-service-name>_1
+      APP_HOST: ppc-solo-emark_web_1
+      APP_PORT: 8793
+
+  # Legt die Datenordner an und setzt die Rechte (Docker legt fehlende Ordner sonst als root an, die Dienste laufen als 1000:1000).
+  init:
+    image: alpine:3.22.1
+    restart: "no"
+    volumes:
+      - ${APP_DATA_DIR}/data:/data
+    command:
+      - /bin/sh
+      - -ec
+      - |-
+        mkdir -p /data/node /data/pool /data/secrets
+        chown -R 1000:1000 /data/node /data/pool /data/secrets
+        chmod 700 /data/secrets
+
+  node:
+    image: ghcr.io/__GITHUB_OWNER_LC__/emark-solo-pool-node:v__VERSION__
+    user: "1000:1000"
+    init: true
+    restart: on-failure
+    stop_grace_period: 2m
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    environment:
+      DEM_NETWORK: main
+      DBCACHE_MB: "300"
+      MAX_CONNECTIONS: "40"
+    volumes:
+      - ${APP_DATA_DIR}/data/node:/data
+      - ${APP_DATA_DIR}/data/secrets:/secrets
+    ports:
+      - "4555:4555"   # nur P2P (Standard-P2P-Port von eMark, in keiner anderen App der Familie belegt); der RPC-Port 4444 wird nie veroeffentlicht
+
+  web:
+    image: ghcr.io/__GITHUB_OWNER_LC__/emark-solo-pool:v__VERSION__
+    user: "1000:1000"
+    init: true
+    restart: on-failure
+    stop_grace_period: 30s
+    depends_on:
+      init:
+        condition: service_completed_successfully
+      node:
+        condition: service_started
+    environment:
+      NODE_HOST: node
+      PUBLIC_STRATUM_PORT: "9885"
+      LOG_LEVEL: INFO
+    volumes:
+      - ${APP_DATA_DIR}/data/pool:/data
+      - ${APP_DATA_DIR}/data/secrets:/secrets
+    ports:
+      - "9885:9885"   # Stratum fuer die Miner
+      # Dashboard direkt im Heimnetz. Noetig, weil 5tratumOS (gemessen, v0.8.56) keinen app_proxy-Container startet und die
+      # App-Kachel direkt <IP>:8793 oeffnet. Das Dashboard hat kein Passwort (nur im Heimnetz). Auf umbrelOS umgeht dieser Port den App-Proxy.
+      - "8793:8793"

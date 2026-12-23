@@ -1,0 +1,45 @@
+manifestVersion: 1
+id: ppc-solo-emark
+category: altcoin
+name: DeepDance Deutsche eMark Solo Node
+version: "__VERSION__"
+tagline: Deutsche eMark (DEM) full node with your own solo mining pool
+description: >-
+  eMark Solo Pool runs a Deutsche eMark (DEM) full node (eMark v2.1.1.0, MIT) and a Stratum V1 solo mining pool for SHA256d miners
+  (Bitaxe, NerdAxe, Antminer, Whatsminer, CGMiner and others) in a single app.
+
+
+  This is real solo mining: there is no pool fee and no shared payout. If one of your miners finds a valid block, the
+  block reward goes straight to the eMark address you enter in the dashboard. The app never asks for or stores private keys.
+
+
+  Miner connection:
+    - URL: `stratum+tcp://<your-device-ip>:9885`
+    - Username: `<your DEM address>.<worker name>` (or just the worker name if the payout address is set in the dashboard)
+    - Password: anything (e.g. `x`)
+
+
+  Notes:
+    - The node needs to download and verify the whole eMark blockchain first. This can take many hours.
+    - eMark (DEM) is a small coin with SHA-256 proof of work (2-minute blocks, hybrid PoW/PoS chain). Addresses start with N (or D for script addresses). Use an address you control.
+    - The block reward is 25 DEM and halves every 500,000 blocks. Mined coins need 80 confirmations before they can be spent.
+    - The node needs a wallet to hand out block templates. The wallet stays empty and unused; never send funds to it.
+    - The pool hands out work only after the node is synchronized, has peers and a payout address is set.
+    - Open the dashboard through the device IP address so the dashboard shows the right miner address.
+    - The dashboard has no password. Only use it inside your home network and never expose its port to the internet.
+    - Status: new software, not released as production ready. The pool is tested against a simulated node and (in CI, once it has run) against a real eMark testnet node; no block has ever been found on eMark mainnet with it, and the Raspberry Pi and Umbrel have not been tested yet. Check the release notes before you rely on it.
+developer: eMark Solo Pool contributors
+website: https://github.com/__GITHUB_OWNER__/emark-solo-pool
+repo: https://github.com/__GITHUB_OWNER__/emark-solo-pool
+support: https://github.com/__GITHUB_OWNER__/emark-solo-pool/issues
+submitter: eMark Solo Pool contributors
+submission: https://github.com/__GITHUB_OWNER__/emark-solo-pool
+dependencies: []
+port: 8793
+icon: https://raw.githubusercontent.com/__GITHUB_OWNER__/__STORE_REPO__/main/ppc-solo-emark/icon.svg?rev=2
+gallery: []
+path: ""
+defaultUsername: ""
+defaultPassword: ""
+releaseNotes: >-
+  See the project changelog: https://github.com/__GITHUB_OWNER__/emark-solo-pool/blob/main/CHANGELOG.md

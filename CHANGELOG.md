@@ -9,4 +9,5 @@ Erste Version für Deutsche eMark (DEM), abgeleitet aus der Cheetahcoin-Variante
 - Node-Image aus dem Quellcode (Tag v2.1.1.0, fester Commit), Ubuntu 18.04; RPC-Zugang über `rpcuser`/`rpcpassword` in `eMark.conf`.
 - Testnet-Ende-zu-Ende-Prüfung (`scripts/testnet_e2e.py`, Workflow „Testnet gegen echte Node“) statt Regtest.
 - Dashboard: eigenes Logo (Ein-Mark-Münze), Deutsch/Englisch, Projekt-Tab, Spendenzeile.
+- Im CI gemessen: Node baut auf amd64/arm64, Adress-Prüfung stimmt, im Testnet nimmt die echte Node 3 Pool-Blöcke an.
 - Nicht produktionsreif freigegeben; siehe README.

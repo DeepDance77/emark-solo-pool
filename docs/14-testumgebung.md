@@ -3,7 +3,7 @@
 Ziel (Auftrag, Abschnitt 14): reproduzierbare Tests der gesamten Blockkonstruktion, ein eigener Stratum-Testminer, Vergleich mit eMark-Core. **Der Mining-Teil darf erst „produktionsreif" heißen, wenn die Live-Prüfung unten gegen einen echten Core bestanden ist.** Dieses Dokument trennt streng, was hier gelaufen ist und was nicht.
 
 ## Testnet statt Regtest
-Der Regtest der eMark-Node ist für Mining unbrauchbar: Er benutzt die Prüfpunkte des Mainnets (Höhen 0, 111, 171); die Node bleibt im Initial Block Download, solange die Höhe unter 171 liegt, und lehnt Blöcke bei Höhe 111 mit anderem Hash ab. Deshalb läuft die Live-Prüfung im **Testnet** (`-testnet`, Genesis-Bits `1f00ffff` ≈ 65.000 Hashes je Block, Reife 10). Die Node verlangt für `getblocktemplate` **immer** mindestens einen Peer und das Ende des Initial Block Download (rund 15 s nach dem letzten Blockwechsel), deshalb zwei verbundene Testnet-Nodes (die zweite mit `-listen=0`). **Ausgeführt im CI: noch nicht.** `scripts/testnet_e2e.py` lässt den Pool Blöcke finden und prüft sie gegen die Node (`getblock <hash> true`: Hash, Höhe, Nonce, nBits, Merkle-Wurzel, Zeit, Hauptkette, Coinbase mit einer Ausgabe an die konfigurierte Adresse, Coinbase-Zeit = Blockzeit, Betrag = `coinbasevalue`).
+Der Regtest der eMark-Node ist für Mining unbrauchbar: Er benutzt die Prüfpunkte des Mainnets (Höhen 0, 111, 171); die Node bleibt im Initial Block Download, solange die Höhe unter 171 liegt, und lehnt Blöcke bei Höhe 111 mit anderem Hash ab. Deshalb läuft die Live-Prüfung im **Testnet** (`-testnet`, Genesis-Bits `1f00ffff` ≈ 65.000 Hashes je Block, Reife 10). Die Node verlangt für `getblocktemplate` **immer** mindestens einen Peer und das Ende des Initial Block Download (rund 15 s nach dem letzten Blockwechsel), deshalb zwei verbundene Testnet-Nodes (die zweite mit `-listen=0`). **Im CI ausgeführt (grün, 2026-12-23).** `scripts/testnet_e2e.py` lässt den Pool Blöcke finden und prüft sie gegen die Node (`getblock <hash> true`: Hash, Höhe, Nonce, nBits, Merkle-Wurzel, Zeit, Hauptkette, Coinbase mit einer Ausgabe an die konfigurierte Adresse, Coinbase-Zeit = Blockzeit, Betrag = `coinbasevalue`).
 
 ## Der Testminer (`stratum/dempool/testminer.py`)
 Ein echter Stratum-V1-Client (TCP), der **nichts aus dem Pool importiert**: Coinbase, Merkle-Wurzel, Header, SHA256d, Compact-Target und Share-Target sind eigener Code. Ein Treffer ist damit eine Gegenprobe der Pool-Logik, kein Selbsttest.
@@ -39,7 +39,7 @@ Absichtlich eingebaute Fehler im Pool werden erkannt:
 | Netzwerk-Target um Faktor 2 zu weich | 3 Tests |
 | Merkle-Zweig ignoriert | 2 Tests (zuerst **nicht** erkannt, weil die einfache Vorlage keine Transaktionen hatte; deshalb die Transaktions-Szenarien) |
 
-## Live-Prüfung gegen die echte Node (nicht ausgeführt)
+## Live-Prüfung gegen die echte Node (im CI ausgeführt)
 `scripts/testnet_e2e.py` startet den Pool gegen eine **echte** Node im Testnet und prüft gegen deren Antworten:
 1. Genesis ist die des Testnets (sonst Abbruch), Pool bekommt eine gültige Vorlage.
 2. Fehlerfälle (veränderte Coinbase/Merkle-Wurzel, falsche Nonce, unbekannter Job …), danach **Blockhöhe unverändert**.
@@ -52,6 +52,6 @@ python scripts/testnet_e2e.py --rpc-url http://127.0.0.1:19001/ --rpc-user u --r
 Erwartung: letzte Zeile `ERGEBNIS: ALLES IN ORDNUNG`. Jede Zeile `FEHLER` bitte vollständig melden, ebenso das `debug.log` der Node. Das Skript arbeitet mit einer frisch erzeugten Adresse ohne Schlüssel und verweigert alles außer Testnet.
 
 ## Grenzen
-- Gegen die echte Node lief bisher nichts. Mainnet ist ungeprüft.
+- Gegen die echte Node lief nur das Testnet im CI (siehe oben). Mainnet ist ungeprüft.
 - Echte Miner (ASIC, Bitaxe) sprechen Stratum mit Eigenheiten (Version-Rolling, `suggest_difficulty`). Das prüft nur der Betrieb auf echter Hardware.
 - Die Testminer-Szenarien `share` und `low-difficulty` brauchen ein Netzwerk-Target, das nicht „fast alles trifft“; der Test-Pool nutzt dafür ein eigenes, härteres Target.

@@ -1,6 +1,6 @@
 # Node-Container (eMark)
 
-Stand: Der Container wurde **noch nie gebaut** (CI-Lauf „Node-Image“ steht aus). Die Angaben zum Verhalten stammen aus dem Quellcode von eMark v2.1.1.0 (emarkproject/eMark, MIT).
+Stand: Der Container **baut und startet im CI auf amd64 und arm64** (GitHub-Runner, siehe [`LIVE-CHECKS.md`](LIVE-CHECKS.md)); auf dem Raspberry Pi 5 selbst wurde er noch nicht betrieben. Die Angaben zum Verhalten stammen aus dem Quellcode von eMark v2.1.1.0 (emarkproject/eMark, MIT).
 
 | Datei | Zweck |
 |---|---|
@@ -35,4 +35,4 @@ Die Node hat DNS-Seeds und eingebaute Adressen (laut `chainparams.cpp`). Ob sie 
 Der Tag `v2.1.1.0` ist ein annotierter Tag; geprüft wird der Commit, auf den er zeigt (`40b9f0ad…`). Der Quellcode für diese Doku wurde am Stand `master` (86ce527) gelesen. Gegenüber dem Tag unterscheiden sich laut `git diff` nur Qt-Oberfläche, Versionsnummer und der Alert-Schlüssel (`chainparams.h`); `main.cpp`, `rpc*.cpp`, `pow`-Code und `chainparams.cpp` sind identisch.
 
 ## arm64
-Das mitgelieferte, alte LevelDB kennt aarch64 nicht („Please implement AtomicPointer for this platform“, im ersten CI-Lauf gemessen; amd64 baute fehlerfrei). Für arm64 setzt das Dockerfile Compiler-Optionen, die dem LevelDB eine Speicherschranke (`__sync_synchronize`) geben, ohne den Quellcode zu ändern. Ob der Bau damit gelingt und der Daemon auf arm64 korrekt läuft, ist ungeprüft.
+Das mitgelieferte, alte LevelDB kennt aarch64 nicht („Please implement AtomicPointer for this platform“, im ersten CI-Lauf gemessen; amd64 baute fehlerfrei). Für arm64 setzt das Dockerfile Compiler-Optionen, die dem LevelDB eine Speicherschranke (`__sync_synchronize`) geben, ohne den Quellcode zu ändern. Der Bau gelang damit im CI und der Daemon startete; ob er auf dem Pi 5 dauerhaft korrekt läuft, ist ungeprüft.

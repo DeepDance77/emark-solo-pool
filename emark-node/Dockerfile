@@ -21,7 +21,14 @@ RUN set -eux; \
     test "$(git rev-parse HEAD)" = "${DEM_COMMIT}"
 # Kein Eingriff in den Quellcode. Nur der Daemon (der auch als RPC-Client dient; es gibt keine eigene CLI). Mit Wallet, weil
 # getblocktemplate den Mining-Schluessel der Wallet verlangt (die Wallet bleibt leer und ungenutzt).
+# Nur arm64: Das mitgelieferte, alte LevelDB kennt aarch64 nicht ("Please implement AtomicPointer for this platform"). Ohne den
+# Quellcode zu aendern, geben wir ihm eine Speicherschranke ueber die Compiler-Option (GCC-Eingebautes __sync_synchronize, vollstaendige Schranke).
+# Auf amd64 bleibt alles unveraendert. Ob der Daemon auf arm64 danach laeuft, zeigt erst der CI-Lauf.
 RUN set -eux; cd /src/src; \
+    if [ "$(uname -m)" = "aarch64" ]; then \
+      printf 'static inline void MemoryBarrier() { __sync_synchronize(); }\n' > /tmp/membarrier.h; \
+      export CXXFLAGS="-include /tmp/membarrier.h -DLEVELDB_HAVE_MEMORY_BARRIER"; \
+    fi; \
     make -f makefile.unix -j"$(nproc)" USE_UPNP=- eMarkd; \
     strip eMarkd; install -m 0755 eMarkd /usr/local/bin/eMarkd; \
     (ldd /usr/local/bin/eMarkd | grep -i "not found" && exit 1 || true)

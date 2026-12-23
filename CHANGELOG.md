@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.1
+- **Fehlerbehebung:** Die Node lehnte den Pool mit „Zugangsdaten abgelehnt“ ab, weil die alte eMark-Node bei `-rpcallowip` kein CIDR (`172.16.0.0/12`) kennt, nur Platzhalter. Der Entrypoint wandelt die Netze jetzt in Platzhalter um. Der Node-Image-Test prüft den Zugriff aus einem zweiten Container.
+
 ## 0.1.0 (geplant, noch nicht veröffentlicht)
 Erste Version für Deutsche eMark (DEM), abgeleitet aus der Cheetahcoin-Variante der Solo-Pool-Familie.
 - Pool angepasst an eMark v2.1.1.0: Transaktionsformat mit `nTime` und Kommentarfeld, Block mit leerer Blocksignatur, Blockversion ≥ 7, Coinbase-Zeit = Job-Zeit, kein ntime-Rolling.

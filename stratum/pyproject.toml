@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "dempool"
-version = "0.1.0"
+version = "0.1.1"
 description = "Stratum V1 solo mining server for eMark (SHA256d PoW)"
 requires-python = ">=3.11"
 license = { text = "PolyForm-Strict-1.0.0" }

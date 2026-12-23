@@ -29,10 +29,12 @@ class AllowListTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             r = run({"RPC_ALLOW_IP": "10.21.0.0/16"}, os.path.join(d, "d"), os.path.join(d, "s"))
             self.assertEqual(r.returncode, 0, r.stderr)
-            self.assertIn("-rpcallowip=10.21.0.0/16", r.stdout)
-            self.assertNotIn("172.16.0.0/12", r.stdout)
+            self.assertIn("-rpcallowip=10.21.*", r.stdout)
+            self.assertNotIn("172.16", r.stdout)
+            self.assertNotIn("rpcallowip=10.21.0.0", r.stdout)
             r = run({"RPC_ALLOW_IP": "10.21.0.0/16,192.168.5.0/24"}, os.path.join(d, "d2"), os.path.join(d, "s2"))
             self.assertEqual(r.stdout.count("-rpcallowip="), 2)
+            self.assertIn("-rpcallowip=192.168.5.*", r.stdout)
 
 
 class EntrypointTest(unittest.TestCase):
@@ -62,8 +64,10 @@ class EntrypointTest(unittest.TestCase):
         line = r.stdout.strip()
         self.assertIn("-rpcport=4444", line)
         self.assertNotIn("-rpcbind", line)                    # die alte Node kennt es nicht
-        for net in ("172.16.0.0/12", "192.168.0.0/16", "10.0.0.0/8"):
+        # Die alte Node kennt kein CIDR bei -rpcallowip, nur Platzhalter
+        for net in ["172.%d.*" % i for i in range(16, 32)] + ["192.168.*", "10.*"]:
             self.assertIn(f"-rpcallowip={net}", line)
+        self.assertNotIn("0.0/", line)
         self.assertIn("-dbcache=100", line)
         self.assertIn("-rpcthreads=8", line)
         self.assertNotIn("-rpcworkqueue", line)

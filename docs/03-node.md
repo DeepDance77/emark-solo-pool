@@ -36,3 +36,6 @@ Der Tag `v2.1.1.0` ist ein annotierter Tag; geprüft wird der Commit, auf den er
 
 ## arm64
 Das mitgelieferte, alte LevelDB kennt aarch64 nicht („Please implement AtomicPointer for this platform“, im ersten CI-Lauf gemessen; amd64 baute fehlerfrei). Für arm64 setzt das Dockerfile Compiler-Optionen, die dem LevelDB eine Speicherschranke (`__sync_synchronize`) geben, ohne den Quellcode zu ändern. Der Bau gelang damit im CI und der Daemon startete; ob er auf dem Pi 5 dauerhaft korrekt läuft, ist ungeprüft.
+
+## RPC-Zugriff (`-rpcallowip`)
+Die alte Node kennt bei `-rpcallowip` keine CIDR-Schreibweise, nur Platzhalter (`192.168.*`). Mit CIDR lehnt sie jeden Zugriff aus dem Docker-Netz mit HTTP 403 ab; der Pool zeigte das als „Zugangsdaten abgelehnt“ (auf dem Pi gemeldet, Ursache im Quellcode `rpcserver.cpp` gefunden). Der Entrypoint wandelt `/8`, `/16`, `/24` und `172.16.0.0/12` in Platzhalter um. Im CI wurde dieser Weg nicht geprüft, weil dort nur über Loopback verbunden wurde.

@@ -41,7 +41,7 @@ for v in DBCACHE_MB MAX_CONNECTIONS; do
   eval "val=\$$v"
   case "$val" in ''|*[!0-9]*) die "$v must be a non-negative integer" ;; esac
 done
-case "$RPC_ALLOW_IP" in ''|*[!0-9a-fA-F.:/,]*) die "RPC_ALLOW_IP contains invalid characters" ;; esac
+case "$RPC_ALLOW_IP" in ''|*[!0-9a-fA-F.:/,*]*) die "RPC_ALLOW_IP contains invalid characters" ;; esac
 case "$ADDNODES" in *[!0-9.,]*) die "ADDNODES may contain only IPv4 addresses separated by commas" ;; esac
 
 mkdir -p "$DATA_DIR" "$SECRETS_DIR"
@@ -86,11 +86,31 @@ mv "$tmpc" "$CONF"
 # -rpcthreads: mehr Luft fuer kurze Lastspitzen (Standard 4). Es gibt keinen Long-Poll (der Pool fragt regelmaessig).
 set -- "-conf=$CONF" "-datadir=$DATA_DIR" "-rpcport=$RPC_PORT" \
   "-dbcache=$DBCACHE_MB" "-maxconnections=$MAX_CONNECTIONS" "-rpcthreads=8"
+# Die alte Node versteht bei -rpcallowip KEINE CIDR-Schreibweise, nur Platzhalter (z. B. 192.168.*): mit CIDR lehnt sie jeden
+# Docker-Zugriff mit HTTP 403 ab (am Raspberry Pi gemessen: "Zugangsdaten abgelehnt"). Deshalb werden /8, /16, /24 und 172.16.0.0/12
+# hier in Platzhalter umgewandelt; Platzhalter-Eintraege werden unveraendert uebernommen.
+allow() { set -- "$@"; ALLOW_ARGS="$ALLOW_ARGS -rpcallowip=$1"; }
+ALLOW_ARGS=""
 OLD_IFS="$IFS"; IFS=","
 for net in $RPC_ALLOW_IP; do
-  [ -n "$net" ] && set -- "$@" "-rpcallowip=$net"
+  [ -n "$net" ] || continue
+  case "$net" in
+    */*)
+      ip="${net%/*}"; bits="${net#*/}"
+      a="${ip%%.*}"; rest="${ip#*.}"; b="${rest%%.*}"; rest="${rest#*.}"; c="${rest%%.*}"
+      case "$bits" in
+        8) allow "$a.*" ;;
+        16) allow "$a.$b.*" ;;
+        24) allow "$a.$b.$c.*" ;;
+        12) [ "$a" = "172" ] && [ "$b" = "16" ] || die "RPC_ALLOW_IP: /12 wird nur fuer 172.16.0.0/12 unterstuetzt"
+            i=16; while [ "$i" -le 31 ]; do allow "172.$i.*"; i=$((i + 1)); done ;;
+        *) die "RPC_ALLOW_IP: nur /8, /12 (172.16.0.0), /16 und /24 werden unterstuetzt, oder Platzhalter wie 192.168.*" ;;
+      esac ;;
+    *) allow "$net" ;;
+  esac
 done
 IFS="$OLD_IFS"
+for arg in $ALLOW_ARGS; do set -- "$@" "$arg"; done
 [ -n "$NETFLAG" ] && set -- "$@" "$NETFLAG"
 
 if [ "${DEM_DRYRUN:-0}" = "1" ]; then

@@ -24,7 +24,7 @@ jobs:
         run: grep -v '^#' emark-node/versions.env >> "$GITHUB_ENV"
       - uses: docker/setup-buildx-action@v3
       - name: Node-Image bauen (${{ matrix.arch }})
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: emark-node
           platforms: linux/${{ matrix.arch }}

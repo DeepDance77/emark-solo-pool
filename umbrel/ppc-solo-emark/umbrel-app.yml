@@ -1,7 +1,7 @@
 manifestVersion: 1
 id: ppc-solo-emark
 category: altcoin
-name: DeepDance Deutsche eMark Solo Node
+name: Deutsche eMark Solo Pool
 version: "__VERSION__"
 tagline: Deutsche eMark (DEM) full node with your own solo mining pool
 description: >-
